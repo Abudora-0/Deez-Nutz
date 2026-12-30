@@ -1,5 +1,4 @@
 import type { Meme } from "./types";
-import { bumpDownloads } from "./stats";
 import { SITE_URL } from "./site";
 
 function triggerBlob(blob: Blob, filename: string) {
@@ -30,7 +29,6 @@ function triggerUrl(href: string) {
 /** the one entry point: streams the media through the download proxy */
 export function downloadMeme(meme: Meme) {
   triggerUrl(proxyUrl(meme.media.url, `deez-nutz-${meme.slug}`));
-  bumpDownloads(1);
 }
 
 export async function copyImageToClipboard(meme: Meme): Promise<boolean> {
@@ -126,5 +124,4 @@ export async function downloadPack(
 
   const blob = await zip.generateAsync({ type: "blob" });
   triggerBlob(blob, `deez-nutz-pack-${memes.length}.zip`);
-  bumpDownloads(memes.length);
 }

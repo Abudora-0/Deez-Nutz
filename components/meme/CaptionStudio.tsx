@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { proxyUrl } from "@/lib/download";
-import { bumpDownloads } from "@/lib/stats";
 import { useAppState } from "@/components/providers/AppState";
 
 const IMPACT = "Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif";
@@ -147,7 +146,6 @@ export function CaptionStudio({ source }: { source: CaptionSource }) {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      bumpDownloads(1);
       pushToast("meme exported");
     }, "image/png");
   };

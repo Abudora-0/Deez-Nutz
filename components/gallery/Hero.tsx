@@ -3,15 +3,12 @@
 import Link from "next/link";
 import { AnimatedLogo } from "@/components/logo/AnimatedLogo";
 import { MagneticButton } from "@/components/ui/MagneticButton";
-import { Odometer } from "@/components/ui/Odometer";
 import { QuickChips } from "./QuickChips";
-import { useDownloads } from "@/lib/stats";
 import { useAppState } from "@/components/providers/AppState";
 
 const HEAD = ["DOWNLOAD", "DEEZ", "NUTZ"];
 
 export function Hero() {
-  const downloads = useDownloads();
   const { query, setQuery, focusGallery } = useAppState();
 
   const jumpToGallery = () => {
@@ -85,20 +82,10 @@ export function Hero() {
           </Link>
         </div>
 
-        <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-3 font-mono text-xs font-bold uppercase tracking-widest text-fg-dim">
-          <div>
-            <dt className="sr-only">downloads</dt>
-            <dd className="text-2xl text-acid">
-              <Odometer value={downloads} />
-            </dd>
-            <span>downloads served</span>
-          </div>
-          <div>
-            <dt className="sr-only">cost</dt>
-            <dd className="text-2xl text-fg">$0</dd>
-            <span>forever, no account</span>
-          </div>
-        </dl>
+        <p className="mt-8 font-mono text-xs font-bold uppercase tracking-widest text-fg-dim">
+          <span className="block text-2xl text-fg">$0</span>
+          forever, no account
+        </p>
       </div>
 
       <div className="fade-up mx-auto hidden aspect-square w-[min(20rem,60vw)] items-center justify-center brutal-border brutal-shadow bg-surface p-8 lg:flex">

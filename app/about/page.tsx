@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 const FACTS = [
   ["Content", "Fetched live from public APIs: templates from imgflip and memegen.link, gifs and stickers from GIPHY, emotes from 7TV, animated emoji from Google's Noto set, and fresh posts from Reddit."],
   ["Captions", "Captioned memes are drawn on a canvas in your browser and exported as PNG. Your uploads never leave your device."],
-  ["Storage", "Favorites and the download counter live in your browser localStorage. There is no account, no database, no tracking."],
+  ["Storage", "Favorites live in your browser localStorage. There is no account, no database, no tracking."],
   ["Stack", "Next.js App Router, TypeScript, Tailwind, Motion, and a lot of hard shadows. Deployed on Vercel."],
 ];
 
