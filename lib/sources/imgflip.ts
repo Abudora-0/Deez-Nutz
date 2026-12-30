@@ -52,13 +52,6 @@ export async function getImgflipTemplates(limit = 100): Promise<Meme[]> {
   }
 }
 
-export async function searchImgflipTemplates(query: string, limit = 40): Promise<Meme[]> {
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
-  const all = await getImgflipTemplates(100);
-  return all.filter((m) => m.title.toLowerCase().includes(q)).slice(0, limit);
-}
-
 export async function getImgflipTemplate(slug: string): Promise<Meme | null> {
   const all = await getImgflipTemplates(100);
   return all.find((m) => m.slug === slug) ?? null;

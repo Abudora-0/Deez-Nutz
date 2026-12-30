@@ -11,7 +11,7 @@ const TICKER = [
   "search it, caption it, grab it",
   "no login walls",
   "no watermarks",
-  "templates + gifs + fresh reddit",
+  "templates + gifs + stickers + fresh reddit",
   "zip the whole stash",
   "press K for the menu",
 ];

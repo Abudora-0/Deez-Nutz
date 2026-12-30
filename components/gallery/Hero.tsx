@@ -34,8 +34,8 @@ export function Hero() {
         </h1>
 
         <p className="fade-up-1 mt-5 max-w-lg text-base text-fg-dim sm:text-lg">
-          Every meme template, gif, and fresh reddit post worth posting. Search it,
-          caption it, grab it. No login, no watermarks, no tracking.
+          Meme templates, gifs, stickers, and fresh reddit posts, millions of them.
+          Search it, caption it, grab it. No login, no watermarks, no tracking.
         </p>
 
         <form

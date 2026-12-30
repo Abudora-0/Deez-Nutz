@@ -9,6 +9,7 @@ interface Template {
   slug: string;
   title: string;
   url: string;
+  thumb: string;
   width: number;
   height: number;
   boxCount: number;
@@ -19,7 +20,9 @@ interface Template {
 export function CreateClient({ templates }: { templates: Template[] }) {
   const { pushToast } = useAppState();
   const [source, setSource] = useState<CaptionSource | null>(null);
+  const [filter, setFilter] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const matches = templates.filter((t) => t.title.toLowerCase().includes(filter.trim().toLowerCase()));
 
   const onFile = (file: File | undefined) => {
     if (!file) return;
@@ -77,10 +80,20 @@ export function CreateClient({ templates }: { templates: Template[] }) {
 
       <div>
         <p className="mb-3 font-mono text-xs font-bold uppercase tracking-widest text-fg-dim">
-          or start from a template
+          or start from one of {templates.length} templates
         </p>
+        <input
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          placeholder="filter templates"
+          aria-label="filter templates"
+          className="mb-4 w-full max-w-md brutal-border bg-bg px-3 py-2 font-mono text-sm text-fg outline-none placeholder:text-fg-dim"
+        />
+        {matches.length === 0 && (
+          <p className="font-mono text-xs uppercase tracking-widest text-fg-dim">no template by that name</p>
+        )}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {templates.map((t) => (
+          {matches.map((t) => (
             <button
               key={t.slug}
               onClick={() =>
@@ -97,7 +110,7 @@ export function CreateClient({ templates }: { templates: Template[] }) {
               className="group flex flex-col brutal-border brutal-shadow-sm bg-surface transition-transform hover:-translate-y-1"
             >
               <span className="relative block aspect-square overflow-hidden border-b-[3px] border-line bg-bg-2">
-                <Image src={t.url} alt={t.title} fill sizes="25vw" className="object-contain" />
+                <Image src={t.thumb} alt={t.title} fill unoptimized className="object-contain" />
               </span>
               <span className="truncate p-2 font-mono text-[10px] uppercase tracking-wider text-fg-dim">
                 {t.title}

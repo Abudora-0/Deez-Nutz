@@ -1,20 +1,31 @@
 export type MemeType = "image" | "gif";
 
 /** where a gallery item comes from */
-export type MemeSource = "giphy" | "imgflip" | "reddit";
+export type MemeSource = "giphy" | "imgflip" | "memegen" | "reddit" | "seventv" | "noto";
 
-/** the content category a source belongs to, used for the gallery tabs */
-export type MemeKind = "templates" | "gifs" | "fresh";
+/** the content category an item belongs to, used for the gallery tabs */
+export type MemeKind = "templates" | "gifs" | "stickers" | "fresh";
 
-export function memeKind(source: MemeSource): MemeKind {
-  switch (source) {
+export function memeKind(meme: Pick<Meme, "source" | "tags">): MemeKind {
+  if (meme.tags.includes("sticker")) return "stickers";
+  switch (meme.source) {
     case "imgflip":
+    case "memegen":
       return "templates";
-    case "giphy":
-      return "gifs";
     case "reddit":
       return "fresh";
+    default:
+      return "gifs";
   }
+}
+
+export function isTemplate(meme: Pick<Meme, "source">): boolean {
+  return meme.source === "imgflip" || meme.source === "memegen";
+}
+
+export interface MemePage {
+  items: Meme[];
+  hasMore: boolean;
 }
 
 /** real hosted media for every gallery item */

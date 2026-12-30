@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import * as ContextMenu from "@radix-ui/react-context-menu";
-import type { Meme } from "@/lib/types";
+import { isTemplate, memeKind, type Meme } from "@/lib/types";
 import { MemeArt } from "./MemeArt";
 import { popIn } from "@/lib/motion";
 import { useFavorites } from "@/lib/favorites";
@@ -28,7 +28,13 @@ export function MemeCard({ meme, index }: Props) {
   const picked = isSelected(meme.id);
 
   const tilt = reduced ? {} : { rotate: index % 2 ? 0.4 : -0.4 };
-  const badge = meme.source === "imgflip" ? "REMIX" : meme.type === "gif" ? "GIF" : "IMG";
+  const badge = isTemplate(meme)
+    ? "REMIX"
+    : memeKind(meme) === "stickers"
+      ? "STICKER"
+      : meme.type === "gif"
+        ? "GIF"
+        : "IMG";
 
   const handleCardClick = (e: React.MouseEvent) => {
     if (selectMode) {

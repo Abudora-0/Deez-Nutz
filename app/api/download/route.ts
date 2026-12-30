@@ -11,7 +11,14 @@ const ALLOWED = [
   /^i\.imgflip\.com$/i,
   /^([a-z0-9-]+\.)?redd\.it$/i,
   /^i\.imgur\.com$/i,
+  /^api\.memegen\.link$/i,
+  /^cdn\.7tv\.app$/i,
+  /^fonts\.gstatic\.com$/i,
 ];
+
+function isAllowed(url: URL): boolean {
+  return url.protocol === "https:" && ALLOWED.some((re) => re.test(url.hostname));
+}
 
 const TYPE_EXT: Record<string, string> = {
   "image/gif": "gif",
@@ -33,7 +40,7 @@ export async function GET(req: NextRequest) {
     return new Response("bad url", { status: 400 });
   }
 
-  if (target.protocol !== "https:" || !ALLOWED.some((re) => re.test(target.hostname))) {
+  if (!isAllowed(target)) {
     return new Response("host not allowed", { status: 403 });
   }
 
@@ -42,7 +49,8 @@ export async function GET(req: NextRequest) {
     next: { revalidate: 86400 },
   });
 
-  if (!upstream.ok || !upstream.body) {
+  // a redirect must not take the proxy somewhere off the list
+  if (!upstream.ok || !upstream.body || (upstream.url && !isAllowed(new URL(upstream.url)))) {
     return new Response("upstream error", { status: 502 });
   }
 

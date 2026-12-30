@@ -121,9 +121,9 @@ export function CommandPalette() {
                 </Command.Group>
 
                 <Command.Group heading="Actions" className={GROUP_HEADING}>
-                  <Item onSelect={() => go(() => setSlideshow(0))}>Start the slideshow</Item>
+                  <Item onSelect={() => go(() => { router.push("/"); setSlideshow(0); })}>Start the slideshow</Item>
                   <Item onSelect={() => go(toggleChaos)}>Toggle chaos mode</Item>
-                  <Item onSelect={() => go(() => setSelectMode(true))}>Start a download pack</Item>
+                  <Item onSelect={() => go(() => { router.push("/"); setSelectMode(true); })}>Start a download pack</Item>
                   <Item
                     onSelect={() =>
                       go(() => {

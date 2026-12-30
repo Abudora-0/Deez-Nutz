@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
-import type { Meme, MemeKind, SortKey } from "@/lib/types";
+import type { Meme, MemeKind, MemePage, SortKey } from "@/lib/types";
 import { memeKind } from "@/lib/types";
 import { queryMemes } from "@/lib/query";
 import { stagger } from "@/lib/motion";
@@ -20,10 +20,22 @@ const KIND_TABS: { id: KindFilter; label: string }[] = [
   { id: "all", label: "Everything" },
   { id: "templates", label: "Templates" },
   { id: "gifs", label: "GIFs" },
+  { id: "stickers", label: "Stickers" },
   { id: "fresh", label: "Fresh" },
 ];
 
 const PAGE = 30;
+const NO_RESULTS: MemePage = { items: [], hasMore: false };
+
+async function fetchPage(url: string): Promise<MemePage> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`request failed with ${res.status}`);
+  return (await res.json()) as MemePage;
+}
+
+function unique(list: Meme[]): Meme[] {
+  return Array.from(new Map(list.map((m) => [m.id, m])).values());
+}
 
 export function GalleryClient({ items }: { items: Meme[] }) {
   const params = useSearchParams();
@@ -71,7 +83,11 @@ export function GalleryClient({ items }: { items: Meme[] }) {
   }, [focusGalleryNonce]);
 
   /* ------------------------------------------------------------- live search */
-  const [searchResults, setSearchResults] = useState<Meme[]>([]);
+  const [search, setSearch] = useState<MemePage & { page: number; key: string }>({
+    ...NO_RESULTS,
+    page: 0,
+    key: "",
+  });
   const [loadingFor, setLoadingFor] = useState<string | null>(null);
   const searchScope = kindFilter === "fresh" ? "all" : kindFilter;
   const searchKey = `${searchScope}:${trimmed}`;
@@ -83,11 +99,10 @@ export function GalleryClient({ items }: { items: Meme[] }) {
     const t = setTimeout(async () => {
       setLoadingFor(searchKey);
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}&kind=${searchScope}`);
-        const json = (await res.json()) as { items: Meme[] };
-        if (!cancelled) setSearchResults(json.items ?? []);
+        const next = await fetchPage(`/api/search?q=${encodeURIComponent(trimmed)}&kind=${searchScope}`);
+        if (!cancelled) setSearch({ ...next, page: 0, key: searchKey });
       } catch {
-        if (!cancelled) setSearchResults([]);
+        if (!cancelled) setSearch({ ...NO_RESULTS, page: 0, key: searchKey });
       } finally {
         if (!cancelled) setLoadingFor(null);
       }
@@ -99,22 +114,68 @@ export function GalleryClient({ items }: { items: Meme[] }) {
   }, [trimmed, searching, searchScope, searchKey]);
 
   /* ------------------------------------------------------------- browse set */
+  // pages fetched after the first screen, plus how far each tab has got
+  const [extra, setExtra] = useState<Meme[]>([]);
+  const [browsed, setBrowsed] = useState<Partial<Record<KindFilter, { page: number; hasMore: boolean }>>>({});
+
+  const library = useMemo(() => unique([...items, ...extra]), [items, extra]);
   const scoped = useMemo(
-    () =>
-      kindFilter === "all" ? items : items.filter((m) => memeKind(m.source) === kindFilter),
-    [items, kindFilter],
+    () => (kindFilter === "all" ? library : library.filter((m) => memeKind(m) === kindFilter)),
+    [library, kindFilter],
   );
 
   const sort: SortKey = chaos ? "fresh" : sortPref;
   const seed = chaos ? chaosNonce * 7919 : 1;
 
-  const browseResults = useMemo(
-    () => queryMemes(scoped, { tags, sort, seed }),
-    [scoped, tags, sort, seed],
-  );
+  const browseResults = useMemo(() => {
+    if (sort !== "fresh") return queryMemes(scoped, { tags, sort, seed });
+    // shuffle each half on its own so loading more does not reshuffle what is on screen
+    const first = new Set(items.map((m) => m.id));
+    return [
+      ...queryMemes(scoped.filter((m) => first.has(m.id)), { tags, sort, seed }),
+      ...queryMemes(scoped.filter((m) => !first.has(m.id)), { tags, sort, seed }),
+    ];
+  }, [items, scoped, tags, sort, seed]);
 
+  const searchResults = search.key === searchKey ? search.items : [];
   const results = searching ? searchResults : browseResults;
   const visible = results.slice(0, shown);
+
+  const hasRemote = searching
+    ? search.key === searchKey && search.hasMore
+    : (browsed[kindFilter]?.hasMore ?? kindFilter !== "templates");
+
+  const [fetching, setFetching] = useState(false);
+  const loadMore = async () => {
+    if (shown < results.length || !hasRemote) {
+      setShown((s) => s + PAGE);
+      return;
+    }
+    setFetching(true);
+    try {
+      if (searching) {
+        const page = search.page + 1;
+        const next = await fetchPage(
+          `/api/search?q=${encodeURIComponent(trimmed)}&kind=${searchScope}&page=${page}`,
+        );
+        setSearch((cur) =>
+          cur.key === searchKey
+            ? { ...cur, page, hasMore: next.hasMore, items: unique([...cur.items, ...next.items]) }
+            : cur,
+        );
+      } else {
+        const page = (browsed[kindFilter]?.page ?? 0) + 1;
+        const next = await fetchPage(`/api/browse?kind=${kindFilter}&page=${page}`);
+        setExtra((cur) => unique([...cur, ...next.items]));
+        setBrowsed((cur) => ({ ...cur, [kindFilter]: { page, hasMore: next.hasMore } }));
+      }
+      setShown((s) => s + PAGE);
+    } catch {
+      pushToast("could not load more, try again");
+    } finally {
+      setFetching(false);
+    }
+  };
 
   // reset pagination whenever the result set changes
   const resetKey = `${kindFilter}|${tags.join(",")}|${sort}|${seed}|${searching}|${trimmed}`;
@@ -125,10 +186,10 @@ export function GalleryClient({ items }: { items: Meme[] }) {
   }
 
   const kindCounts = useMemo(() => {
-    const c: Record<KindFilter, number> = { all: items.length, templates: 0, gifs: 0, fresh: 0 };
-    for (const m of items) c[memeKind(m.source)] += 1;
+    const c: Record<KindFilter, number> = { all: library.length, templates: 0, gifs: 0, stickers: 0, fresh: 0 };
+    for (const m of library) c[memeKind(m)] += 1;
     return c;
-  }, [items]);
+  }, [library]);
 
   const toggleTag = useCallback(
     (t: string) => setTags((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t])),
@@ -309,12 +370,13 @@ export function GalleryClient({ items }: { items: Meme[] }) {
             ))}
           </motion.div>
 
-          {shown < results.length && (
+          {(shown < results.length || hasRemote) && (
             <button
-              onClick={() => setShown((s) => s + PAGE)}
-              className="mx-auto brutal-border brutal-shadow bg-acid px-8 py-3 font-mono text-sm font-bold uppercase tracking-widest text-bg transition-transform hover:-translate-y-1"
+              onClick={loadMore}
+              disabled={fetching}
+              className="mx-auto brutal-border brutal-shadow bg-acid px-8 py-3 font-mono text-sm font-bold uppercase tracking-widest text-bg transition-transform hover:-translate-y-1 disabled:opacity-60"
             >
-              Load more ({results.length - shown} left)
+              {fetching ? "digging..." : hasRemote ? "Load more" : `Load more (${results.length - shown} left)`}
             </button>
           )}
         </>

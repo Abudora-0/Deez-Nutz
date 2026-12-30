@@ -1,24 +1,15 @@
 import type { NextRequest } from "next/server";
 import { searchGallery, type SearchScope } from "@/lib/gallery";
 
-export const revalidate = 900;
-
-const SCOPES: SearchScope[] = ["all", "templates", "gifs"];
+const SCOPES: SearchScope[] = ["all", "templates", "gifs", "stickers"];
 
 export async function GET(req: NextRequest) {
-  const q = (req.nextUrl.searchParams.get("q") ?? "").slice(0, 80);
-  const rawScope = req.nextUrl.searchParams.get("kind") ?? "all";
-  const scope: SearchScope = SCOPES.includes(rawScope as SearchScope)
-    ? (rawScope as SearchScope)
-    : "all";
+  const params = req.nextUrl.searchParams;
+  const q = (params.get("q") ?? "").slice(0, 80);
+  const scope = SCOPES.find((s) => s === params.get("kind")) ?? "all";
+  const page = Math.min(Math.max(Math.trunc(Number(params.get("page"))) || 0, 0), 100);
 
-  if (q.trim().length < 2) {
-    return Response.json({ items: [] });
-  }
-
-  const items = await searchGallery(q, scope);
-  return Response.json(
-    { items },
-    { headers: { "cache-control": "public, s-maxage=900, stale-while-revalidate=3600" } },
-  );
+  return Response.json(await searchGallery(q, scope, page), {
+    headers: { "cache-control": "public, s-maxage=900, stale-while-revalidate=3600" },
+  });
 }

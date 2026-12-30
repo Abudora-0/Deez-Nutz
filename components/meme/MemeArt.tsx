@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import type { Meme } from "@/lib/types";
+import { memeKind, type Meme } from "@/lib/types";
 import { usePrefersReducedMotion } from "@/lib/hooks";
 
 interface Props {
@@ -17,15 +17,16 @@ const GRID_SIZES = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw";
 
 /**
  * Renders a meme's media inside whatever box the caller sizes via `className`
- * (usually `aspect-square w-full`). Static images use next/image (resized webp);
- * gifs use a plain absolutely positioned <img> so the animation is kept and the
- * aspect box is not stretched by an in-flow image.
+ * (usually `aspect-square w-full`). Images use next/image without the optimizer,
+ * since a library this size would burn through the free Vercel quota. Gifs use a
+ * plain absolutely positioned <img> so the animation is kept.
  */
 export function MemeArt({ meme, live = false, className = "", priority = false, sizes }: Props) {
   const reduced = usePrefersReducedMotion();
   const media = meme.media;
-  // grid thumbnails crop to a clean square, the detail view shows the whole thing
-  const fit = live ? "object-contain" : "object-cover";
+  // grid thumbnails crop to a clean square, the detail view shows the whole thing.
+  // stickers are cutouts, cropping them loses the point
+  const fit = memeKind(meme) === "stickers" ? "object-contain p-3" : live ? "object-contain" : "object-cover";
 
   return (
     <div className={`relative overflow-hidden bg-bg-2 ${className}`}>
@@ -40,9 +41,10 @@ export function MemeArt({ meme, live = false, className = "", priority = false, 
         />
       ) : (
         <Image
-          src={media.url}
+          src={live ? media.url : (media.still ?? media.url)}
           alt={meme.title}
           fill
+          unoptimized
           sizes={sizes ?? (live ? "(max-width: 768px) 100vw, 640px" : GRID_SIZES)}
           priority={priority}
           className={fit}

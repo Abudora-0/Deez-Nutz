@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import type { Meme } from "@/lib/types";
+import { isTemplate, memeKind, type Meme } from "@/lib/types";
 import { MemeArt } from "./MemeArt";
 import { DownloadButton } from "./DownloadButton";
 import { CaptionStudio } from "./CaptionStudio";
@@ -14,19 +14,21 @@ interface Props {
   meme: Meme;
 }
 
+const SOURCE_NAMES = { giphy: "giphy", reddit: "reddit", seventv: "7tv", noto: "noto emoji" } as const;
+
 function kindLabel(meme: Meme): string {
-  if (meme.source === "imgflip") return "caption template";
-  const noun = meme.type === "gif" ? "gif" : "image";
-  return meme.source === "reddit" ? `${noun} from reddit` : `${noun} via giphy`;
+  if (meme.source === "imgflip" || meme.source === "memegen") return "caption template";
+  const noun = memeKind(meme) === "stickers" ? "sticker" : meme.type === "gif" ? "gif" : "image";
+  return `${noun} from ${SOURCE_NAMES[meme.source]}`;
 }
 
 export function MemeDetail({ meme }: Props) {
   const { has, toggle } = useFavorites();
   const { pushToast } = useAppState();
   const fav = has(meme.id);
-  const isTemplate = meme.source === "imgflip";
+  const template = isTemplate(meme);
   const canCaption = meme.type === "image";
-  const [captioning, setCaptioning] = useState(isTemplate);
+  const [captioning, setCaptioning] = useState(template);
 
   const captionSource = {
     url: meme.media.url,
@@ -62,7 +64,7 @@ export function MemeDetail({ meme }: Props) {
       {captioning ? (
         <>
           <CaptionStudio source={captionSource} />
-          {!isTemplate && (
+          {!template && (
             <button
               onClick={() => setCaptioning(false)}
               className="self-start font-mono text-xs uppercase tracking-widest text-fg-dim hover:text-fg"

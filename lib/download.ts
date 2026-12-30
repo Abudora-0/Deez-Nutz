@@ -37,13 +37,30 @@ export async function copyImageToClipboard(meme: Meme): Promise<boolean> {
   try {
     if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) return false;
     if (meme.type !== "image") return false; // animated gifs do not copy well
-    const res = await fetch(proxyUrl(meme.media.url, meme.slug));
-    const blob = await res.blob();
-    await navigator.clipboard.write([new ClipboardItem({ [blob.type || "image/png"]: blob })]);
+    // the clipboard only takes png, so redraw whatever came back
+    const png = fetch(proxyUrl(meme.media.url, meme.slug))
+      .then((res) => {
+        if (!res.ok) throw new Error("fetch failed");
+        return res.blob();
+      })
+      .then(toPng);
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
     return true;
   } catch {
     return false;
   }
+}
+
+async function toPng(blob: Blob): Promise<Blob> {
+  if (blob.type === "image/png") return blob;
+  const bitmap = await createImageBitmap(blob);
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((png) => (png ? resolve(png) : reject(new Error("png export failed"))), "image/png"),
+  );
 }
 
 export async function copyText(text: string): Promise<boolean> {
@@ -80,9 +97,9 @@ export async function downloadPack(
   for (const meme of memes) {
     try {
       const res = await fetch(proxyUrl(meme.media.url, meme.slug));
-      const buf = await res.arrayBuffer();
-      const ext = meme.type === "gif" ? "gif" : "jpg";
-      folder?.file(`${meme.slug}.${ext}`, buf);
+      if (!res.ok) throw new Error("fetch failed");
+      const ext = res.headers.get("content-type")?.split("/")[1]?.split(";")[0].replace("jpeg", "jpg");
+      folder?.file(`${meme.slug}.${ext ?? "jpg"}`, await res.arrayBuffer());
     } catch {
       /* skip the ones that fail, keep going */
     }

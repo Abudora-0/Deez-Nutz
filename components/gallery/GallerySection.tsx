@@ -4,24 +4,25 @@ import { GalleryClient } from "./GalleryClient";
 import { FeaturedStrip } from "./FeaturedStrip";
 
 export async function GallerySection() {
-  const { items, counts, enabled } = await loadGallery();
+  const { items, counts, hasGiphy } = await loadGallery();
   const featured = seededShuffle(items, dayKey()).slice(0, 10);
 
   const parts = [
     counts.templates > 0 && `${counts.templates} templates`,
     counts.fresh > 0 && `${counts.fresh} fresh`,
     counts.gifs > 0 && `${counts.gifs} gifs`,
+    counts.stickers > 0 && `${counts.stickers} stickers`,
   ].filter(Boolean);
 
-  const marks = [enabled.giphy && "GIPHY", enabled.reddit && "Reddit"].filter(Boolean);
+  const marks = [hasGiphy && "GIPHY", "Reddit", "7TV", "Noto Emoji", "imgflip", "memegen"].filter(Boolean);
 
   return (
     <div className="flex flex-col gap-10">
       <FeaturedStrip items={featured} />
       <GalleryClient items={items} />
       <p className="text-center font-mono text-[11px] uppercase tracking-widest text-fg-dim">
-        {parts.join(" + ")}
-        {marks.length > 0 && ` · powered by ${marks.join(", ")}`}
+        {parts.join(" + ")} to start, load more for the rest
+        {` · powered by ${marks.join(", ")}`}
       </p>
     </div>
   );

@@ -33,7 +33,8 @@ export default async function OgImage({ params }: { params: Promise<{ slug: stri
     );
   }
 
-  const artSrc = meme.media.still ?? meme.media.url;
+  // Satori cannot decode webp
+  const artSrc = [meme.media.still, meme.media.url].find((src) => src && !/\.webp(\?|$)/i.test(src));
 
   return new ImageResponse(
     (
@@ -48,14 +49,16 @@ export default async function OgImage({ params }: { params: Promise<{ slug: stri
           alignItems: "center",
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- rendered by Satori, not the browser */}
-        <img
-          src={artSrc}
-          width={582}
-          height={582}
-          alt=""
-          style={{ objectFit: "contain", background: "#1b1714" }}
-        />
+        {artSrc && (
+          // eslint-disable-next-line @next/next/no-img-element -- rendered by Satori, not the browser
+          <img
+            src={artSrc}
+            width={582}
+            height={582}
+            alt=""
+            style={{ objectFit: "contain", background: "#1b1714" }}
+          />
+        )}
         <div style={{ display: "flex", flexDirection: "column", flex: 1, color: "#f5eddd" }}>
           <div style={{ fontSize: 26, letterSpacing: 4, color: "#c6ff3d", textTransform: "uppercase" }}>
             Deez Nutz
@@ -65,7 +68,7 @@ export default async function OgImage({ params }: { params: Promise<{ slug: stri
           </div>
           <div style={{ fontSize: 26, color: "#b9ae98", marginTop: 16 }}>{meme.blurb}</div>
           <div style={{ fontSize: 22, color: "#f5eddd", marginTop: "auto", letterSpacing: 2 }}>
-            free download at {SITE_HOST}
+            {`free download at ${SITE_HOST}`}
           </div>
         </div>
       </div>

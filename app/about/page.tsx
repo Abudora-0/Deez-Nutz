@@ -7,8 +7,8 @@ export const metadata: Metadata = {
 };
 
 const FACTS = [
-  ["Content", "Every meme is original art generated from a small spec by a hand written SVG engine. Nothing is scraped or reposted."],
-  ["Rendering", "Art is drawn on the fly in your browser and on the server. Downloads are rasterized to PNG with canvas, or handed to you as animated SVG."],
+  ["Content", "Fetched live from public APIs: templates from imgflip and memegen.link, gifs and stickers from GIPHY, emotes from 7TV, animated emoji from Google's Noto set, and fresh posts from Reddit."],
+  ["Captions", "Captioned memes are drawn on a canvas in your browser and exported as PNG. Your uploads never leave your device."],
   ["Storage", "Favorites and the download counter live in your browser localStorage. There is no account, no database, no tracking."],
   ["Stack", "Next.js App Router, TypeScript, Tailwind, Motion, and a lot of hard shadows. Deployed on Vercel."],
 ];
@@ -50,10 +50,10 @@ export default function AboutPage() {
       <section id="license" className="scroll-mt-24 brutal-border bg-surface p-5">
         <h2 className="font-display text-2xl">Disclaimer and license</h2>
         <p className="mt-3 text-sm text-fg-dim">
-          All art on this site is original work released under the MIT license. Use it, remix it,
-          print it on a mug. The names of well known meme formats are referenced as cultural
-          shorthand only. If you believe something here infringes your rights, open an issue on
-          the repository and it will be handled quickly.
+          The media in the gallery belongs to its original creators and is credited to its
+          source. This site does not host or claim ownership of it. The site code is all rights
+          reserved. If you believe something here infringes your rights, open an issue on the
+          repository and it will be handled quickly.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <a

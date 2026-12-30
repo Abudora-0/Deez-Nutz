@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getImgflipTemplates } from "@/lib/sources/imgflip";
+import { browseGallery } from "@/lib/gallery";
 import { CreateClient } from "@/components/meme/CreateClient";
 
 export const revalidate = 86400;
@@ -10,10 +10,11 @@ export const metadata: Metadata = {
 };
 
 export default async function CreatePage() {
-  const templates = (await getImgflipTemplates(24)).map((m) => ({
+  const templates = (await browseGallery("templates", 0)).items.map((m) => ({
     slug: m.slug,
     title: m.title,
     url: m.media.url,
+    thumb: m.media.still ?? m.media.url,
     width: m.media.width,
     height: m.media.height,
     boxCount: m.media.boxCount ?? 2,
