@@ -28,7 +28,7 @@ export function SiteFooter() {
           <a href="https://github.com/Abudora-0/Deez-Nutz/issues" className="hover:text-acid" target="_blank" rel="noreferrer noopener">
             Report a bug
           </a>
-          <Link href="/about#license" className="hover:text-acid">MIT License</Link>
+          <Link href="/about#license" className="hover:text-acid">License</Link>
         </div>
       </div>
 
